@@ -1,9 +1,5 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pengatur Jadwal Konten TikTok & Facebook</title>
+<!-- ... existing code ... -->
+  <title>Pengatur Jadwal Konten TikTok, Facebook & YouTube</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
@@ -15,6 +11,7 @@
 
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -25,6 +22,7 @@
               tiktok: '#00f2fe',
               tiktokDark: '#111827',
               facebook: '#1877F2',
+              youtube: '#FF0000',
               primary: '#6366f1',
               primaryHover: '#4f46e5',
             }
@@ -41,121 +39,155 @@
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #f1f5f9;
+      background: transparent;
     }
     ::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #334155;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col antialiased">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans min-h-screen flex flex-col antialiased transition-colors duration-200">
 
-  <!-- Toast Notification Pop-up -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium">
+  <!-- Toast Notification Pop-up dengan Tombol Urungkan -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-3 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700/80 text-sm font-medium">
     <i id="toast-icon" class="fas fa-check-circle text-emerald-400"></i>
     <span id="toast-message">Teks berhasil disalin!</span>
+    <button id="toast-undo-btn" onclick="undoLastDelete()" class="hidden ml-2 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold transition-colors pointer-events-auto shadow-xs">
+      <i class="fas fa-rotate-left mr-1"></i>Urungkan
+    </button>
   </div>
 
   <!-- Header Banner -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs transition-colors">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 sm:h-20">
+      <div class="flex flex-wrap items-center justify-between py-3 sm:h-20 gap-3">
+        <!-- Brand Logo -->
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-100">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
             <i class="fas fa-calendar-check text-lg"></i>
           </div>
           <div>
-            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-snug">Content Scheduler</h1>
-            <p class="text-xs text-slate-500 hidden sm:block">Kelola jadwal upload TikTok & Facebook harian Anda</p>
+            <h1 class="text-base sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-snug">Content Scheduler</h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Jadwal TikTok, Facebook & YouTube</p>
           </div>
         </div>
 
-        <!-- Navigation Tabs -->
-        <nav class="flex items-center gap-1.5 sm:gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200/60">
-          <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-indigo-600 shadow-xs">
-            <i class="fas fa-list-check"></i>
-            <span>Jadwal Harian</span>
-          </button>
-          <button id="tab-btn-monitor" onclick="switchTab('monitor')" class="flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900">
-            <i class="fas fa-calendar-days"></i>
-            <span>Monitor Tanggal</span>
-          </button>
-        </nav>
+        <!-- Right Controls: Theme Switcher & Navigation Tabs -->
+        <div class="flex items-center gap-2 sm:gap-3 ml-auto sm:ml-0">
+          
+          <!-- Theme Mode Switcher (Otomatis 06-18, Terang, Gelap) -->
+          <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/70 dark:border-slate-700" title="Pengaturan Tema (Otomatis: 06:00-18:00 Terang, 18:00-06:00 Gelap)">
+            <button id="theme-btn-auto" onclick="setThemePreference('auto')" class="px-2 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1" title="Otomatis sesuai jam (06:00 - 18:00 Terang)">
+              <i class="fas fa-clock"></i>
+              <span class="hidden md:inline">Auto</span>
+            </button>
+            <button id="theme-btn-light" onclick="setThemePreference('light')" class="px-2 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1" title="Tema Terang">
+              <i class="fas fa-sun"></i>
+              <span class="hidden md:inline">Terang</span>
+            </button>
+            <button id="theme-btn-dark" onclick="setThemePreference('dark')" class="px-2 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1" title="Tema Gelap">
+              <i class="fas fa-moon"></i>
+              <span class="hidden md:inline">Gelap</span>
+            </button>
+          </div>
+
+          <!-- Navigation Tabs -->
+          <nav class="flex items-center gap-1 sm:gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200/60 dark:border-slate-700">
+            <button id="tab-btn-schedule" onclick="switchTab('schedule')" class="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs">
+              <i class="fas fa-list-check"></i>
+              <span>Jadwal Harian</span>
+            </button>
+            <button id="tab-btn-monitor" onclick="switchTab('monitor')" class="flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              <i class="fas fa-calendar-days"></i>
+              <span>Monitor Tanggal</span>
+            </button>
+          </nav>
+        </div>
       </div>
     </div>
   </header>
 
   <!-- Main Container -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-
-    <!-- Quick Status Bar (Auto-save Indicator) -->
-    <div class="mb-5 flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-xs">
-      <div class="flex items-center gap-2 text-xs text-slate-500">
-        <span id="save-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-        <span id="save-status-text" class="font-medium">Semua perubahan tersimpan otomatis</span>
-      </div>
-      <div class="text-[11px] text-slate-400 font-medium">
-        <i class="fas fa-cloud text-slate-300 mr-1"></i> Auto-Sync Aktif
-      </div>
-    </div>
-
-    <!-- Video & Upload Tracker Summary -->
-    <div class="mb-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
-      <div class="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200/80 shadow-xs">
-        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Total Konten</p>
-        <h4 id="quick-total-videos" class="text-xl sm:text-2xl font-bold text-slate-800 mt-0.5">0</h4>
-      </div>
-      <div class="bg-emerald-50/70 p-3.5 sm:p-4 rounded-xl border border-emerald-200/80 shadow-xs">
-        <p class="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider flex items-center gap-1">
-          <i class="fas fa-video text-xs"></i> Video Dibuat
-        </p>
-        <h4 id="quick-ready-videos" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5">0</h4>
-      </div>
-      <div class="bg-blue-50/70 p-3.5 sm:p-4 rounded-xl border border-blue-200/80 shadow-xs">
-        <p class="text-[11px] font-semibold text-blue-700 uppercase tracking-wider flex items-center gap-1">
-          <i class="fas fa-cloud-arrow-up text-xs"></i> Sudah Diupload
-        </p>
-        <h4 id="quick-uploaded-videos" class="text-xl sm:text-2xl font-bold text-blue-700 mt-0.5">0</h4>
-      </div>
-      <div class="bg-amber-50/70 p-3.5 sm:p-4 rounded-xl border border-amber-200/80 shadow-xs">
-        <p class="text-[11px] font-semibold text-amber-700 uppercase tracking-wider flex items-center gap-1">
-          <i class="fas fa-clock text-xs"></i> Belum Dibuat
-        </p>
-        <h4 id="quick-pending-videos" class="text-xl sm:text-2xl font-bold text-amber-700 mt-0.5">0</h4>
-      </div>
-    </div>
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
 
     <!-- ==================== TAB 1: JADWAL HARIAN ==================== -->
-    <section id="view-schedule" class="space-y-6">
+    <section id="view-schedule" class="space-y-5">
       
+      <!-- Quick Status Bar & Tracker Summary (Khusus di Jadwal Harian) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span id="save-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="save-status-text" class="font-medium">Tersimpan otomatis</span>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span>Menampilkan mulai <strong class="text-slate-700 dark:text-slate-200">Hari Ini</strong></span>
+          <button onclick="switchTab('monitor')" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
+            Lihat riwayat lalu &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- Video & Upload Tracker Summary -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Konten Aktif</p>
+          <h4 id="quick-total-videos" class="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white mt-0.5">0</h4>
+        </div>
+        <div class="bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 shadow-xs">
+          <p class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+            <i class="fas fa-video text-xs"></i> Video Dibuat
+          </p>
+          <h4 id="quick-ready-videos" class="text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-0.5">0</h4>
+        </div>
+        <div class="bg-blue-50/70 dark:bg-blue-950/30 p-3.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 shadow-xs">
+          <p class="text-[11px] font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-wider flex items-center gap-1">
+            <i class="fas fa-cloud-arrow-up text-xs"></i> Sudah Diupload
+          </p>
+          <h4 id="quick-uploaded-videos" class="text-xl sm:text-2xl font-bold text-blue-700 dark:text-blue-400 mt-0.5">0</h4>
+        </div>
+        <div class="bg-amber-50/70 dark:bg-amber-950/30 p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-800/60 shadow-xs">
+          <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-400 uppercase tracking-wider flex items-center gap-1">
+            <i class="fas fa-clock text-xs"></i> Belum Dibuat
+          </p>
+          <h4 id="quick-pending-videos" class="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-400 mt-0.5">0</h4>
+        </div>
+      </div>
+
       <!-- Top Action Bar -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-800">Daftar Rencana Harian</h2>
-          <p class="text-xs sm:text-sm text-slate-500">Mencatat video, caption, catatan khusus, status upload, dan slot posting</p>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">Daftar Rencana Harian</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Klik tanda panah pada setiap judul konten untuk membuka detail lengkap</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button onclick="addNewDayPrompt()" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-200 transition-all">
+          <button id="undo-header-btn" onclick="undoLastDelete()" class="hidden items-center justify-center gap-1.5 px-3.5 py-2.5 bg-amber-100 dark:bg-amber-900/50 hover:bg-amber-200 dark:hover:bg-amber-900 text-amber-800 dark:text-amber-200 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+            <i class="fas fa-rotate-left"></i>
+            <span>Urungkan Hapus</span>
+          </button>
+          <button onclick="addNewDayPrompt()" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-500/20 transition-all">
             <i class="fas fa-plus"></i>
             <span>Tambah Hari Baru</span>
           </button>
           <div class="relative group">
-            <button class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-medium transition-colors" title="Cadangan Data">
+            <button class="px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-medium transition-colors" title="Cadangan Data">
               <i class="fas fa-ellipsis-v"></i>
             </button>
-            <div class="absolute right-0 mt-1 w-44 bg-white rounded-xl shadow-lg border border-slate-100 p-1.5 hidden group-hover:block z-20">
-              <button onclick="exportData()" class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-2">
+            <div class="absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-slate-100 dark:border-slate-700 p-1.5 hidden group-hover:block z-20">
+              <button onclick="exportData()" class="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg flex items-center gap-2">
                 <i class="fas fa-download text-slate-400"></i> Cadangkan (JSON)
               </button>
-              <label class="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-2 cursor-pointer">
+              <label class="w-full text-left px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg flex items-center gap-2 cursor-pointer">
                 <i class="fas fa-upload text-slate-400"></i> Pulihkan Data
                 <input type="file" id="import-input" onchange="importData(event)" accept=".json" class="hidden">
               </label>
-              <button onclick="clearAllData()" class="w-full text-left px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-lg flex items-center gap-2">
+              <button onclick="clearAllData()" class="w-full text-left px-3 py-2 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg flex items-center gap-2">
                 <i class="fas fa-trash-can text-rose-400"></i> Bersihkan Semua
               </button>
             </div>
@@ -164,15 +196,15 @@
       </div>
 
       <!-- Quick Add Date Input Container -->
-      <div id="quick-add-container" class="hidden bg-indigo-50/70 border border-indigo-100 p-4 sm:p-5 rounded-2xl transition-all">
-        <h3 class="text-sm font-bold text-indigo-900 mb-2">Pilih Tanggal Hari Baru:</h3>
+      <div id="quick-add-container" class="hidden bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-800/60 p-4 sm:p-5 rounded-2xl transition-all">
+        <h3 class="text-sm font-bold text-indigo-900 dark:text-indigo-200 mb-2">Pilih Tanggal Hari Baru:</h3>
         <div class="flex flex-col sm:flex-row items-center gap-3">
-          <input type="date" id="new-day-picker" class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
+          <input type="date" id="new-day-picker" class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium">
           <div class="flex gap-2 w-full sm:w-auto">
             <button onclick="confirmAddNewDay()" class="flex-1 sm:flex-initial px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-semibold transition-all">
               Buat Hari Ini
             </button>
-            <button onclick="cancelQuickAdd()" class="px-4 py-2.5 bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+            <button onclick="cancelQuickAdd()" class="px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-xs sm:text-sm font-semibold transition-all">
               Batal
             </button>
           </div>
@@ -180,144 +212,111 @@
       </div>
 
       <!-- Empty State -->
-      <div id="schedule-empty-state" class="hidden text-center py-16 bg-white rounded-2xl border border-dashed border-slate-300 p-8">
-        <div class="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center text-slate-400">
-          <i class="fas fa-calendar-plus text-2xl"></i>
+      <div id="schedule-empty-state" class="hidden text-center py-14 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8">
+        <div class="w-14 h-14 mx-auto mb-3 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center text-slate-400">
+          <i class="fas fa-calendar-plus text-xl"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-700 mb-1">Belum Ada Rencana Jadwal</h3>
-        <p class="text-sm text-slate-500 max-w-md mx-auto mb-5">Mulai dengan menambahkan hari untuk merencanakan postingan TikTok dan Facebook Anda.</p>
+        <h3 class="text-base font-bold text-slate-700 dark:text-slate-200 mb-1">Belum Ada Rencana Mulai Hari Ini</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-5">Tambahkan jadwal baru untuk hari ini atau hari mendatang. Jadwal hari-hari lalu dapat dilihat di tab Monitor Tanggal.</p>
         <button onclick="addNewDayPrompt()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-all shadow-sm">
-          <i class="fas fa-plus"></i> Tambah Hari Pertama
+          <i class="fas fa-plus"></i> Tambah Hari Baru
         </button>
       </div>
 
       <!-- Days List Container -->
-      <div id="days-container" class="space-y-6">
+      <div id="days-container" class="space-y-5">
         <!-- Rendered dynamically via JavaScript -->
       </div>
 
     </section>
 
-    <!-- ==================== TAB 2: MONITOR TANGGAL ==================== -->
-    <section id="view-monitor" class="hidden space-y-6">
+    <!-- ==================== TAB 2: MONITOR TANGGAL (DIPERSIMPEL) ==================== -->
+    <section id="view-monitor" class="hidden space-y-4">
       
-      <!-- Stats Summary -->
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl">
-            <i class="fas fa-calendar-check"></i>
-          </div>
+      <!-- Ringkasan Atas Kalender yang Dipersimpel (1 Baris Padat) -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 px-4 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm">
+            <i class="fas fa-calendar-days"></i>
+          </span>
           <div>
-            <p class="text-xs text-slate-500 font-medium">Hari Terjadwal</p>
-            <h3 id="stat-scheduled-days" class="text-2xl font-bold text-slate-800">0</h3>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-white leading-tight">Kalender Monitor & Riwayat</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Akses tanggal lampau maupun mendatang</p>
           </div>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
-            <i class="fas fa-video"></i>
-          </div>
-          <div>
-            <p class="text-xs text-slate-500 font-medium">Video Sudah Dibuat</p>
-            <h3 id="stat-videos-ready" class="text-2xl font-bold text-emerald-600">0</h3>
-          </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-xl">
-            <i class="fas fa-cloud-arrow-up"></i>
-          </div>
-          <div>
-            <p class="text-xs text-slate-500 font-medium">Konten Sudah Diupload</p>
-            <h3 id="stat-contents-uploaded" class="text-2xl font-bold text-blue-600">0</h3>
-          </div>
-        </div>
-
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-4">
-          <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl">
-            <i class="fas fa-hourglass-half"></i>
-          </div>
-          <div>
-            <p class="text-xs text-slate-500 font-medium">Video Belum Dibuat</p>
-            <h3 id="stat-videos-pending" class="text-2xl font-bold text-amber-600">0</h3>
-          </div>
+        <!-- Mini Badges Statistik -->
+        <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <i class="far fa-calendar-check text-indigo-500 mr-1"></i><span id="stat-scheduled-days">0</span> Hari
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400">
+            <i class="fas fa-video mr-1"></i><span id="stat-videos-ready">0</span> Siap
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400">
+            <i class="fas fa-cloud-arrow-up mr-1"></i><span id="stat-contents-uploaded">0</span> Upload
+          </span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400">
+            <i class="fas fa-hourglass-half mr-1"></i><span id="stat-videos-pending">0</span> Belum
+          </span>
         </div>
       </div>
 
-      <!-- Calendar Monitor Card -->
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+      <!-- Calendar Monitor Card (Langsung Terlihat Tanpa Scroll Jauh) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs overflow-hidden">
         
-        <!-- Calendar Header (Month Switcher) -->
-        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <!-- Calendar Header & Compact Legend -->
+        <div class="px-4 sm:px-6 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <i class="fas fa-calendar-day"></i>
-            </div>
-            <div>
-              <h2 id="calendar-month-year" class="text-lg font-bold text-slate-800">November 2026</h2>
-              <p class="text-xs text-slate-500">Pantau tanggal yang sudah terisi konten vs tanggal kosong</p>
+            <h3 id="calendar-month-year" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">November 2026</h3>
+            <div class="hidden sm:flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 border-l border-slate-200 dark:border-slate-700 pl-3">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Terjadwal</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full ring-2 ring-indigo-500"></span> Hari Ini</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button onclick="changeMonth(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors" title="Bulan Sebelumnya">
+          <div class="flex items-center gap-1.5">
+            <button onclick="changeMonth(-1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Bulan Sebelumnya">
               <i class="fas fa-chevron-left text-xs"></i>
             </button>
-            <button onclick="resetToCurrentMonth()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors">
-              Bulan Ini
+            <button onclick="resetToCurrentMonth()" class="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors">
+              Hari Ini
             </button>
-            <button onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors" title="Bulan Berikutnya">
+            <button onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" title="Bulan Berikutnya">
               <i class="fas fa-chevron-right text-xs"></i>
             </button>
           </div>
         </div>
 
-        <!-- Legend -->
-        <div class="px-6 py-3 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
-          <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
-            <span>Ada Jadwal Konten</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full bg-slate-200"></span>
-            <span>Belum Ada Jadwal (Kosong)</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-3 h-3 rounded-full ring-2 ring-indigo-500 bg-white"></span>
-            <span>Hari Ini</span>
-          </div>
-          <span class="text-slate-400 ml-auto hidden md:inline">Klik tanggal untuk melihat ringkasan</span>
-        </div>
-
         <!-- Days of Week Header -->
-        <div class="grid grid-cols-7 text-center py-2.5 border-b border-slate-100 text-xs font-semibold text-slate-500">
+        <div class="grid grid-cols-7 text-center py-2 border-b border-slate-100 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-900">
           <div class="text-rose-500">Min</div>
           <div>Sen</div>
           <div>Sel</div>
           <div>Rab</div>
           <div>Kam</div>
           <div>Jum</div>
-          <div class="text-indigo-600">Sab</div>
+          <div class="text-indigo-600 dark:text-indigo-400">Sab</div>
         </div>
 
         <!-- Calendar Dates Grid -->
-        <div id="calendar-grid" class="grid grid-cols-7 gap-px bg-slate-100">
+        <div id="calendar-grid" class="grid grid-cols-7 gap-px bg-slate-100 dark:bg-slate-800">
           <!-- Calendar cells injected via JavaScript -->
         </div>
       </div>
 
-      <!-- Selected Date Detail Card -->
-      <div id="calendar-detail-card" class="hidden bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+      <!-- Selected Date Detail Card (Bisa Melihat & Mengedit Hari Sebelumnya Maupun Mendatang) -->
+      <div id="calendar-detail-card" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
         <div class="flex items-start justify-between mb-4">
           <div>
-            <span id="detail-date-badge" class="inline-block px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-lg mb-1">Pilihan</span>
-            <h3 id="detail-date-title" class="text-base sm:text-lg font-bold text-slate-800">Senin, 02 November 2026</h3>
+            <span id="detail-date-badge" class="inline-block px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-xs font-semibold rounded-lg mb-1">Pilihan</span>
+            <h3 id="detail-date-title" class="text-base sm:text-lg font-bold text-slate-800 dark:text-white">Senin, 02 November 2026</h3>
           </div>
-          <button onclick="closeDetailCard()" class="text-slate-400 hover:text-slate-600 p-1">
+          <button onclick="closeDetailCard()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
             <i class="fas fa-times"></i>
           </button>
         </div>
-        <div id="detail-date-content" class="text-sm text-slate-600">
+        <div id="detail-date-content" class="text-sm text-slate-600 dark:text-slate-300">
           <!-- Dynamic details -->
         </div>
       </div>
@@ -327,18 +326,25 @@
   </main>
 
   <!-- Footer -->
-  <footer class="mt-auto border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-400">
-    <p>Aplikasi Perencana Konten Harian &bull; TikTok & Facebook Scheduler</p>
+  <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 text-center text-xs text-slate-400 dark:text-slate-500 transition-colors">
+    <p>Aplikasi Perencana Konten Harian &bull; TikTok, Facebook & YouTube Scheduler</p>
   </footer>
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const STORAGE_KEY = 'content_scheduler_data_v2';
+    const STORAGE_KEY = 'content_scheduler_data_v3';
+    const THEME_STORAGE_KEY = 'content_scheduler_theme_pref';
     
     // Application Data Model
     let appData = {
       days: []
     };
+
+    // Undo Stack for Deleted Contents/Days
+    let undoStack = [];
+
+    // Expanded Accordion State (Set of content item IDs currently expanded)
+    let expandedItems = new Set();
 
     // Auto-save debounce timer
     let autoSaveTimeout = null;
@@ -353,7 +359,54 @@
       'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
     ];
 
-    // Helper: Format Date to YYYY-MM-DD
+    // ==================== THEME MANAGEMENT (06:00-18:00 LIGHT, 18:00-06:00 DARK) ====================
+    function applyTheme() {
+      const pref = localStorage.getItem(THEME_STORAGE_KEY) || 'auto';
+      let isDark = false;
+
+      if (pref === 'dark') {
+        isDark = true;
+      } else if (pref === 'light') {
+        isDark = false;
+      } else {
+        // Auto mode: 06:00 (6) to 17:59 (<18) is Light; 18:00 (18) to 05:59 (<6) is Dark
+        const currentHour = new Date().getHours();
+        isDark = (currentHour >= 18 || currentHour < 6);
+      }
+
+      if (isDark) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+
+      updateThemeButtonsUI(pref);
+    }
+
+    function setThemePreference(pref) {
+      localStorage.setItem(THEME_STORAGE_KEY, pref);
+      applyTheme();
+      const labelMap = {
+        auto: 'Tema Otomatis (06:00-18:00 Terang, 18:00-06:00 Gelap)',
+        light: 'Tema Terang diaktifkan',
+        dark: 'Tema Gelap diaktifkan'
+      };
+      showToast(labelMap[pref]);
+    }
+
+    function updateThemeButtonsUI(activePref) {
+      ['auto', 'light', 'dark'].forEach(mode => {
+        const btn = document.getElementById(`theme-btn-${mode}`);
+        if (!btn) return;
+        if (mode === activePref) {
+          btn.className = "px-2 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs";
+        } else {
+          btn.className = "px-2 py-1 text-[11px] font-semibold rounded-lg transition-all flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white";
+        }
+      });
+    }
+
+    // ==================== DATE & ID HELPERS ====================
     function formatDateIso(dateObj) {
       const year = dateObj.getFullYear();
       const month = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -361,7 +414,6 @@
       return `${year}-${month}-${day}`;
     }
 
-    // Helper: Parse YYYY-MM-DD to Indonesian formatted text
     function formatIndonesianDate(isoString) {
       if (!isoString) return '';
       const [year, month, day] = isoString.split('-').map(Number);
@@ -371,12 +423,11 @@
       return `${dayName}, ${day} ${monthName} ${year}`;
     }
 
-    // Helper: Generate Unique ID
     function generateId() {
       return '_' + Math.random().toString(36).substr(2, 9);
     }
 
-    // Create Template for a Content Block
+    // Template baru dengan model Kotak Centang + Jam Upload untuk TikTok, Facebook, YouTube
     function createContentItemTemplate() {
       return {
         id: generateId(),
@@ -385,31 +436,45 @@
         isUploaded: false,
         caption: '',
         notes: '',
-        tiktok: {
-          siang: false,
-          sore: false
-        },
-        facebook: {
-          siang: false,
-          malam: false
+        schedules: {
+          tiktok: { enabled: false, time: '12:00' },
+          facebook: { enabled: false, time: '13:00' },
+          youtube: { enabled: false, time: '19:00' }
         }
       };
     }
 
-    // Load Data
+    // Migrasi data lama ke format baru secara otomatis
+    function normalizeContentItem(item) {
+      if (typeof item.notes === 'undefined') item.notes = '';
+      if (typeof item.isUploaded === 'undefined') item.isUploaded = false;
+      if (!item.schedules) {
+        const tiktokActive = Boolean(item.tiktok?.siang || item.tiktok?.sore);
+        const tiktokTime = item.tiktok?.sore ? '17:00' : '12:00';
+        const fbActive = Boolean(item.facebook?.siang || item.facebook?.malam);
+        const fbTime = item.facebook?.malam ? '20:00' : '12:30';
+
+        item.schedules = {
+          tiktok: { enabled: tiktokActive, time: tiktokTime },
+          facebook: { enabled: fbActive, time: fbTime },
+          youtube: { enabled: false, time: '19:00' }
+        };
+      }
+      if (!item.schedules.tiktok) item.schedules.tiktok = { enabled: false, time: '12:00' };
+      if (!item.schedules.facebook) item.schedules.facebook = { enabled: false, time: '13:00' };
+      if (!item.schedules.youtube) item.schedules.youtube = { enabled: false, time: '19:00' };
+    }
+
+    // ==================== LOAD & SAVE DATA ====================
     function loadData() {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('content_scheduler_data_v1');
+      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('content_scheduler_data_v2') || localStorage.getItem('content_scheduler_data_v1');
       if (saved) {
         try {
           appData = JSON.parse(saved);
-          // Migration check for notes and isUploaded
           if (appData && Array.isArray(appData.days)) {
             appData.days.forEach(day => {
               if (Array.isArray(day.contents)) {
-                day.contents.forEach(item => {
-                  if (typeof item.notes === 'undefined') item.notes = '';
-                  if (typeof item.isUploaded === 'undefined') item.isUploaded = false;
-                });
+                day.contents.forEach(normalizeContentItem);
               }
             });
           }
@@ -424,39 +489,37 @@
       updateStats();
     }
 
-    // Auto-save with debounce
     function triggerAutoSave() {
       const statusText = document.getElementById('save-status-text');
       const statusDot = document.getElementById('save-status-dot');
       
-      if (statusText) statusText.textContent = "Menyimpan perubahan...";
+      if (statusText) statusText.textContent = "Menyimpan...";
       if (statusDot) {
-        statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping";
+        statusDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-ping";
       }
 
       clearTimeout(autoSaveTimeout);
       autoSaveTimeout = setTimeout(() => {
         saveData();
-        if (statusText) statusText.textContent = "Semua perubahan tersimpan otomatis";
+        if (statusText) statusText.textContent = "Tersimpan otomatis";
         if (statusDot) {
-          statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+          statusDot.className = "w-2 h-2 rounded-full bg-emerald-500";
         }
       }, 450);
     }
 
-    // Save Data to Storage
     function saveData() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
       updateStats();
       renderCalendar();
     }
 
-    // Seed default sample data
     function seedInitialData() {
       const today = new Date();
       const tomorrow = new Date();
       tomorrow.setDate(today.getDate() + 1);
 
+      const firstItemId = generateId();
       appData = {
         days: [
           {
@@ -464,14 +527,17 @@
             date: formatDateIso(today),
             contents: [
               {
-                id: generateId(),
+                id: firstItemId,
                 title: '3 Tips Rahasia Merapikan Feed Sosmed dalam 5 Menit',
                 isVideoReady: true,
-                isUploaded: true,
-                caption: 'Pernah nggak ngerasa feed kamu berantakan? Coba 3 langkah sederhana ini biar akun kamu kelihatan jauh lebih profesional!\n\nSimpan video ini buat dipraktekkin nanti ya! ✨ #TipsSosmed #KontenKreator #TipsTikTok',
-                notes: 'Gunakan musik trending bertempo santai, jangan lupa pasang pinned comment untuk link bio.',
-                tiktok: { siang: true, sore: false },
-                facebook: { siang: true, malam: false }
+                isUploaded: false,
+                caption: 'Pernah nggak ngerasa feed kamu berantakan? Coba 3 langkah sederhana ini biar akun kamu kelihatan jauh lebih profesional!\n\nSimpan video ini buat dipraktekkin nanti ya! ✨ #TipsSosmed #KontenKreator',
+                notes: 'Gunakan musik trending bertempo santai, pasang pinned comment link bio.',
+                schedules: {
+                  tiktok: { enabled: true, time: '12:00' },
+                  facebook: { enabled: true, time: '13:00' },
+                  youtube: { enabled: true, time: '19:30' }
+                }
               }
             ]
           },
@@ -485,55 +551,129 @@
                 isVideoReady: false,
                 isUploaded: false,
                 caption: 'Siapa bilang bikin konten butuh modal puluhan juta? Ini breakdown perlengkapan studio sederhana di kamar saya.\n\nKomen di bawah mana yang mau di-review duluan! 👇 #StudioSetup #CreatorSetup',
-                notes: 'Pastikan pencahayaan ring light tidak memantul di kacamata, rekam angle B-roll mic clip-on.',
-                tiktok: { siang: false, sore: true },
-                facebook: { siang: false, malam: true }
+                notes: 'Pastikan pencahayaan ring light tidak memantul di kacamata.',
+                schedules: {
+                  tiktok: { enabled: true, time: '17:00' },
+                  facebook: { enabled: false, time: '13:00' },
+                  youtube: { enabled: true, time: '20:00' }
+                }
               }
             ]
           }
         ]
       };
+      // Buka otomatis item pertama sebagai contoh tampilan dropdown
+      expandedItems.add(firstItemId);
       saveData();
     }
 
-    // ==================== RENDERING JADWAL HARIAN ====================
+    // ==================== RENDERING JADWAL HARIAN (MULAI HARI INI + DROPDOWN JUDUL) ====================
     function renderDays() {
       const container = document.getElementById('days-container');
       const emptyState = document.getElementById('schedule-empty-state');
+      const todayIso = formatDateIso(new Date());
 
-      if (!appData.days || appData.days.length === 0) {
+      // Filter: Hanya tampilkan hari dimulai dari HARI INI ke depan
+      const upcomingDays = (appData.days || [])
+        .filter(day => day.date >= todayIso)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      if (upcomingDays.length === 0) {
         container.innerHTML = '';
         emptyState.classList.remove('hidden');
         return;
       }
 
       emptyState.classList.add('hidden');
-      
-      // Sort ascending by date
-      appData.days.sort((a, b) => new Date(a.date) - new Date(b.date));
 
-      container.innerHTML = appData.days.map((day) => {
+      container.innerHTML = upcomingDays.map((day) => {
+        const isToday = day.date === todayIso;
         const indonesianDateText = formatIndonesianDate(day.date);
         
-        const contentsHtml = day.contents.map((item) => {
+        const contentsHtml = day.contents.map((item, idx) => {
+          normalizeContentItem(item);
+          const isExpanded = expandedItems.has(item.id);
           const isReady = !!item.isVideoReady;
           const isUploaded = !!item.isUploaded;
+          const displayTitle = item.title && item.title.trim() !== '' ? escapeHtml(item.title) : '(Belum ada judul konten)';
+
+          // Hitung platform aktif untuk ringkasan header dropdown
+          const activePlatforms = [];
+          if (item.schedules.tiktok.enabled) activePlatforms.push(`TikTok ${item.schedules.tiktok.time}`);
+          if (item.schedules.facebook.enabled) activePlatforms.push(`FB ${item.schedules.facebook.time}`);
+          if (item.schedules.youtube.enabled) activePlatforms.push(`YT ${item.schedules.youtube.time}`);
 
           return `
-            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200/90 shadow-xs space-y-4 relative transition-all hover:border-slate-300">
+            <div class="bg-white dark:bg-slate-900 rounded-xl border ${isExpanded ? 'border-indigo-300 dark:border-indigo-700/80 ring-1 ring-indigo-500/10' : 'border-slate-200/90 dark:border-slate-800'} shadow-xs transition-all overflow-hidden">
               
-              <!-- Content Item Header (Dual Checklist Status & Action) -->
-              <div class="space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2.5">
-                  
-                  <!-- Checkboxes Group: Video Ready & Content Uploaded -->
+              <!-- COLLAPSED HEADER: Fokus pada Judul Konten & Tombol Dropdown -->
+              <div onclick="toggleItemDropdown('${item.id}')" class="p-3.5 sm:px-5 sm:py-4 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors select-none">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <!-- Indikator Nomor / Status -->
+                  <span class="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center text-xs font-bold ${
+                    isUploaded 
+                      ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-400' 
+                      : isReady 
+                        ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400' 
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                  }">
+                    ${idx + 1}
+                  </span>
+
+                  <!-- Judul Konten & Lencana Ringkas -->
+                  <div class="min-w-0 flex-1">
+                    <h4 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 truncate ${!item.title ? 'italic text-slate-400 dark:text-slate-500 font-medium' : ''}">
+                      ${displayTitle}
+                    </h4>
+                    <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
+                      <span class="inline-flex items-center gap-1 font-medium ${isReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}">
+                        <i class="fas ${isReady ? 'fa-circle-check' : 'fa-circle'} text-[10px]"></i>
+                        ${isReady ? 'Video sudah dibuat' : 'Video belum dibuat'}
+                      </span>
+                      <span class="text-slate-300 dark:text-slate-700">&bull;</span>
+                      <span class="inline-flex items-center gap-1 font-medium ${isUploaded ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">
+                        <i class="fas ${isUploaded ? 'fa-cloud-arrow-up' : 'fa-clock'} text-[10px]"></i>
+                        ${isUploaded ? 'Konten sudah diupload' : 'Konten belum diupload'}
+                      </span>
+                      ${activePlatforms.length > 0 ? `
+                        <span class="hidden sm:inline text-slate-300 dark:text-slate-700">&bull;</span>
+                        <span class="hidden sm:inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-medium">
+                          <i class="far fa-clock text-[10px]"></i> ${activePlatforms.join(' • ')}
+                        </span>
+                      ` : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Actions: Delete & Dropdown Chevron -->
+                <div class="flex items-center gap-1.5 flex-shrink-0" onclick="event.stopPropagation()">
+                  <button type="button" 
+                          onclick="removeContentItem('${day.id}', '${item.id}')"
+                          class="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
+                          title="Hapus Konten (Bisa Diurungkan)">
+                    <i class="far fa-trash-alt text-xs"></i>
+                  </button>
+                  <button type="button" 
+                          onclick="toggleItemDropdown('${item.id}')"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                          title="${isExpanded ? 'Tutup Detail' : 'Lihat Keseluruhan'}">
+                    <span class="hidden sm:inline">${isExpanded ? 'Tutup' : 'Detail'}</span>
+                    <i class="fas fa-chevron-down text-xs transition-transform duration-200 ${isExpanded ? 'rotate-180 text-indigo-600 dark:text-indigo-400' : ''}"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- EXPANDABLE DROPDOWN BODY: Keseluruhan Detail Konten -->
+              <div class="${isExpanded ? 'block' : 'hidden'} px-4 pb-5 pt-3 sm:px-5 sm:pb-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 space-y-4">
+                
+                <!-- Dual Checklist Status -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex flex-wrap items-center gap-2">
-                    
-                    <!-- Kotak Ceklis Video (Belum dibuat / Sudah dibuat) -->
-                    <label class="inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer transition-all border ${
+                    <!-- Ceklis Video -->
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-all border ${
                       isReady 
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300 shadow-2xs' 
-                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700' 
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }">
                       <input type="checkbox" 
                              class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
@@ -541,17 +681,17 @@
                              onchange="toggleVideoReady('${day.id}', '${item.id}', this.checked)">
                       <span>
                         ${isReady 
-                          ? '<i class="fas fa-circle-check text-emerald-600"></i> Video sudah dibuat' 
+                          ? '<i class="fas fa-circle-check text-emerald-600 dark:text-emerald-400"></i> Video sudah dibuat' 
                           : '<i class="far fa-circle text-slate-400"></i> Video belum dibuat'
                         }
                       </span>
                     </label>
 
-                    <!-- Kotak Ceklis Upload (Konten belum diupload / Konten sudah diupload) -->
-                    <label class="inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1.5 rounded-lg cursor-pointer transition-all border ${
+                    <!-- Ceklis Upload -->
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-lg cursor-pointer transition-all border ${
                       isUploaded 
-                        ? 'bg-blue-50 text-blue-800 border-blue-300 shadow-2xs' 
-                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                        ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-300 border-blue-300 dark:border-blue-700' 
+                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }">
                       <input type="checkbox" 
                              class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
@@ -559,178 +699,174 @@
                              onchange="toggleContentUploaded('${day.id}', '${item.id}', this.checked)">
                       <span>
                         ${isUploaded 
-                          ? '<i class="fas fa-cloud-check text-blue-600"></i> Konten sudah diupload' 
+                          ? '<i class="fas fa-cloud-check text-blue-600 dark:text-blue-400"></i> Konten sudah diupload' 
                           : '<i class="far fa-clock text-slate-400"></i> Konten belum diupload'
                         }
                       </span>
                     </label>
-
                   </div>
-                  
-                  <div class="flex items-center gap-1.5">
-                    <!-- Copy Title Button -->
-                    <button type="button" 
-                            onclick="copyToClipboard('${escapeAttr(item.title)}', 'Judul Konten')" 
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                            title="Salin Judul">
-                      <i class="far fa-copy text-xs"></i>
-                      <span>Salin Judul</span>
-                    </button>
 
-                    ${day.contents.length > 1 ? `
-                      <button type="button" 
-                              onclick="removeContentItem('${day.id}', '${item.id}')"
-                              class="text-slate-400 hover:text-rose-500 p-1.5 transition-colors"
-                              title="Hapus Konten Ini">
-                        <i class="far fa-trash-alt text-xs"></i>
-                      </button>
-                    ` : ''}
-                  </div>
+                  <!-- Salin Judul -->
+                  <button type="button" 
+                          onclick="copyToClipboard('${escapeAttr(item.title)}', 'Judul Konten')" 
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <i class="far fa-copy text-xs"></i>
+                    <span>Salin Judul</span>
+                  </button>
                 </div>
 
-                <!-- Input Judul Konten -->
-                <div>
+                <!-- Edit Judul Konten -->
+                <div class="space-y-1">
+                  <label class="text-xs font-medium text-slate-500 dark:text-slate-400">Judul Konten</label>
                   <input type="text" 
                          placeholder="Ketik judul konten di sini..." 
                          value="${escapeAttr(item.title)}"
-                         oninput="updateItemField('${day.id}', '${item.id}', 'title', this.value)"
-                         class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all">
+                         oninput="updateItemTitle('${day.id}', '${item.id}', this.value)"
+                         class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all">
                 </div>
-              </div>
 
-              <!-- Draf Caption Box -->
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <label class="text-xs font-medium text-slate-500 flex items-center gap-1.5">
-                    <i class="fas fa-align-left text-slate-400"></i>
-                    <span>Draf Caption & Tagar</span>
+                <!-- Draf Caption Box -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                      <i class="fas fa-align-left text-slate-400"></i>
+                      <span>Draf Caption & Tagar</span>
+                    </label>
+                    <button type="button" 
+                            onclick="copyToClipboard('${escapeAttr(item.caption)}', 'Caption')" 
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                      <i class="far fa-copy text-xs"></i>
+                      <span>Salin Caption</span>
+                    </button>
+                  </div>
+                  <textarea rows="3" 
+                            placeholder="Tulis draf caption, call-to-action, dan tagar..."
+                            oninput="updateItemField('${day.id}', '${item.id}', 'caption', this.value)"
+                            class="w-full px-3.5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all resize-y">${escapeHtml(item.caption)}</textarea>
+                </div>
+
+                <!-- Kotak Catatan Tambahan -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <label class="text-xs font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                      <i class="fas fa-note-sticky text-amber-500"></i>
+                      <span>Kotak Catatan</span>
+                    </label>
+                    <button type="button" 
+                            onclick="copyToClipboard('${escapeAttr(item.notes || '')}', 'Catatan')" 
+                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:text-amber-600 dark:hover:text-amber-400 transition-colors">
+                      <i class="far fa-copy text-xs"></i>
+                      <span>Salin Catatan</span>
+                    </button>
+                  </div>
+                  <textarea rows="2" 
+                            placeholder="Catatan ide footage, soundtrack, revisi, atau pengingat penting..."
+                            oninput="updateItemField('${day.id}', '${item.id}', 'notes', this.value)"
+                            class="w-full px-3.5 py-2 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/60 rounded-xl text-xs sm:text-sm text-slate-700 dark:text-slate-200 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all resize-y">${escapeHtml(item.notes || '')}</textarea>
+                </div>
+
+                <!-- TARGET JADWAL MODEL BARU: Kotak Centang + Nama Platform + Jam Upload -->
+                <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800 space-y-2.5">
+                  <label class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <i class="fas fa-share-nodes text-indigo-500"></i>
+                    <span>Target Jadwal & Jam Upload</span>
                   </label>
-                  <button type="button" 
-                          onclick="copyToClipboard('${escapeAttr(item.caption)}', 'Caption')" 
-                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-slate-600 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                          title="Salin Caption">
-                    <i class="far fa-copy text-xs"></i>
-                    <span>Salin Caption</span>
-                  </button>
-                </div>
-                <textarea rows="3" 
-                          placeholder="Tulis draf caption, call-to-action, dan tagar..."
-                          oninput="updateItemField('${day.id}', '${item.id}', 'caption', this.value)"
-                          class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all resize-y">${escapeHtml(item.caption)}</textarea>
-              </div>
 
-              <!-- Kotak Catatan (Notes) Setelah Caption -->
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <label class="text-xs font-medium text-amber-700/80 flex items-center gap-1.5">
-                    <i class="fas fa-note-sticky text-amber-500"></i>
-                    <span>Kotak Catatan Tambahan</span>
-                  </label>
-                  <button type="button" 
-                          onclick="copyToClipboard('${escapeAttr(item.notes || '')}', 'Catatan')" 
-                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-slate-600 bg-slate-100 hover:bg-amber-50 hover:text-amber-700 transition-colors"
-                          title="Salin Catatan">
-                    <i class="far fa-copy text-xs"></i>
-                    <span>Salin Catatan</span>
-                  </button>
-                </div>
-                <textarea rows="2" 
-                          placeholder="Catatan ide footage, audio/soundtrack yang dipakai, revisi, atau pengingat penting..."
-                          oninput="updateItemField('${day.id}', '${item.id}', 'notes', this.value)"
-                          class="w-full px-3.5 py-2 bg-amber-50/40 border border-amber-200/80 rounded-xl text-xs sm:text-sm text-slate-700 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all resize-y">${escapeHtml(item.notes || '')}</textarea>
-              </div>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    
+                    <!-- 1. Jadwal TikTok -->
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all ${
+                      item.schedules.tiktok.enabled 
+                        ? 'bg-slate-900/5 dark:bg-cyan-950/30 border-cyan-500/60' 
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 opacity-80'
+                    }">
+                      <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" 
+                               class="rounded text-cyan-600 focus:ring-cyan-500 w-4 h-4 cursor-pointer"
+                               ${item.schedules.tiktok.enabled ? 'checked' : ''}
+                               onchange="updatePlatformSchedule('${day.id}', '${item.id}', 'tiktok', 'enabled', this.checked)">
+                        <span class="w-6 h-6 rounded-lg bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center text-xs flex-shrink-0">
+                          <i class="fab fa-tiktok"></i>
+                        </span>
+                        <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Jadwal TikTok</span>
+                      </label>
+                      <input type="time" 
+                             value="${item.schedules.tiktok.time || '12:00'}"
+                             onchange="updatePlatformSchedule('${day.id}', '${item.id}', 'tiktok', 'time', this.value)"
+                             class="px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    </div>
 
-              <!-- Platforms Slots (TikTok & Facebook) -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-                
-                <!-- TikTok Slot Box -->
-                <div class="bg-gradient-to-r from-slate-900/5 to-cyan-500/5 p-3 rounded-xl border border-slate-200/80">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs">
-                      <i class="fab fa-tiktok"></i>
-                    </span>
-                    <span class="text-xs font-bold text-slate-800">Target Jadwal TikTok</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200/80 cursor-pointer hover:bg-slate-50 transition-colors ${item.tiktok?.siang ? 'ring-1 ring-cyan-500 bg-cyan-50/30' : ''}">
-                      <input type="checkbox" 
-                             class="rounded text-cyan-600 focus:ring-cyan-500 w-4 h-4"
-                             ${item.tiktok?.siang ? 'checked' : ''}
-                             onchange="updatePlatformSlot('${day.id}', '${item.id}', 'tiktok', 'siang', this.checked)">
-                      <div class="text-xs">
-                        <span class="font-semibold text-slate-700 block">Siang</span>
-                        <span class="text-[10px] text-slate-400">11:30 - 13:00</span>
-                      </div>
-                    </label>
+                    <!-- 2. Jadwal Facebook -->
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all ${
+                      item.schedules.facebook.enabled 
+                        ? 'bg-blue-50/60 dark:bg-blue-950/30 border-blue-500/60' 
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 opacity-80'
+                    }">
+                      <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" 
+                               class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                               ${item.schedules.facebook.enabled ? 'checked' : ''}
+                               onchange="updatePlatformSchedule('${day.id}', '${item.id}', 'facebook', 'enabled', this.checked)">
+                        <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs flex-shrink-0">
+                          <i class="fab fa-facebook-f"></i>
+                        </span>
+                        <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Jadwal Facebook</span>
+                      </label>
+                      <input type="time" 
+                             value="${item.schedules.facebook.time || '13:00'}"
+                             onchange="updatePlatformSchedule('${day.id}', '${item.id}', 'facebook', 'time', this.value)"
+                             class="px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
 
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200/80 cursor-pointer hover:bg-slate-50 transition-colors ${item.tiktok?.sore ? 'ring-1 ring-cyan-500 bg-cyan-50/30' : ''}">
-                      <input type="checkbox" 
-                             class="rounded text-cyan-600 focus:ring-cyan-500 w-4 h-4"
-                             ${item.tiktok?.sore ? 'checked' : ''}
-                             onchange="updatePlatformSlot('${day.id}', '${item.id}', 'tiktok', 'sore', this.checked)">
-                      <div class="text-xs">
-                        <span class="font-semibold text-slate-700 block">Sore</span>
-                        <span class="text-[10px] text-slate-400">16:30 - 18:00</span>
-                      </div>
-                    </label>
-                  </div>
-                </div>
+                    <!-- 3. Jadwal YouTube -->
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border transition-all ${
+                      item.schedules.youtube.enabled 
+                        ? 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-500/60' 
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 opacity-80'
+                    }">
+                      <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" 
+                               class="rounded text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer"
+                               ${item.schedules.youtube.enabled ? 'checked' : ''}
+                               onchange="updatePlatformSchedule('${day.id}', '${item.id}', 'youtube', 'enabled', this.checked)">
+                        <span class="w-6 h-6 rounded-lg bg-rose-600 text-white flex items-center justify-center text-xs flex-shrink-0">
+                          <i class="fab fa-youtube"></i>
+                        </span>
+                        <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Jadwal YouTube</span>
+                      </label>
+                      <input type="time" 
+                             value="${item.schedules.youtube.time || '19:00'}"
+                             onchange="updatePlatformSchedule('${day.id}', '${item.id}', 'youtube', 'time', this.value)"
+                             class="px-2 py-1 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                    </div>
 
-                <!-- Facebook Slot Box -->
-                <div class="bg-blue-50/40 p-3 rounded-xl border border-blue-100">
-                  <div class="flex items-center gap-2 mb-2">
-                    <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs">
-                      <i class="fab fa-facebook-f"></i>
-                    </span>
-                    <span class="text-xs font-bold text-slate-800">Target Jadwal Facebook</span>
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200/80 cursor-pointer hover:bg-slate-50 transition-colors ${item.facebook?.siang ? 'ring-1 ring-blue-500 bg-blue-50/30' : ''}">
-                      <input type="checkbox" 
-                             class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4"
-                             ${item.facebook?.siang ? 'checked' : ''}
-                             onchange="updatePlatformSlot('${day.id}', '${item.id}', 'facebook', 'siang', this.checked)">
-                      <div class="text-xs">
-                        <span class="font-semibold text-slate-700 block">Siang</span>
-                        <span class="text-[10px] text-slate-400">12:00 - 13:30</span>
-                      </div>
-                    </label>
-
-                    <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200/80 cursor-pointer hover:bg-slate-50 transition-colors ${item.facebook?.malam ? 'ring-1 ring-blue-500 bg-blue-50/30' : ''}">
-                      <input type="checkbox" 
-                             class="rounded text-blue-600 focus:ring-blue-500 w-4 h-4"
-                             ${item.facebook?.malam ? 'checked' : ''}
-                             onchange="updatePlatformSlot('${day.id}', '${item.id}', 'facebook', 'malam', this.checked)">
-                      <div class="text-xs">
-                        <span class="font-semibold text-slate-700 block">Malam</span>
-                        <span class="text-[10px] text-slate-400">19:30 - 21:00</span>
-                      </div>
-                    </label>
                   </div>
                 </div>
 
               </div>
-
             </div>
           `;
         }).join('');
 
         return `
           <!-- Day Card Wrapper -->
-          <div id="day-card-${day.id}" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden transition-all">
+          <div id="day-card-${day.id}" class="bg-white dark:bg-slate-900 rounded-2xl border ${isToday ? 'border-indigo-300 dark:border-indigo-700/80' : 'border-slate-200/80 dark:border-slate-800'} shadow-xs overflow-hidden transition-all">
             
             <!-- Day Card Bar (Header) -->
-            <div class="bg-slate-50/90 px-4 sm:px-6 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+            <div class="bg-slate-50/90 dark:bg-slate-800/60 px-4 sm:px-6 py-3.5 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+                <div class="w-8 h-8 rounded-lg ${isToday ? 'bg-indigo-600 text-white' : 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400'} flex items-center justify-center font-bold text-sm">
                   <i class="far fa-calendar-alt"></i>
                 </div>
                 <div>
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900">${indonesianDateText}</h3>
+                  <div class="flex items-center gap-2">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">${indonesianDateText}</h3>
+                    ${isToday ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-indigo-600 text-white">Hari Ini</span>' : ''}
+                  </div>
                   <div class="flex items-center gap-2">
                     <span class="text-[11px] text-slate-400">${day.date}</span>
-                    <span class="text-slate-300">&bull;</span>
-                    <span class="text-[11px] font-medium text-indigo-600">${day.contents.length} Konten</span>
+                    <span class="text-slate-300 dark:text-slate-700">&bull;</span>
+                    <span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400">${day.contents.length} Konten</span>
                   </div>
                 </div>
               </div>
@@ -738,21 +874,21 @@
               <!-- Day Actions -->
               <div class="flex items-center gap-2">
                 <button onclick="addContentToDay('${day.id}')" 
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition-colors shadow-2xs"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-2xs"
                         title="Tambah konten lain di hari ini">
-                  <i class="fas fa-plus text-indigo-600"></i>
+                  <i class="fas fa-plus text-indigo-600 dark:text-indigo-400"></i>
                   <span>Tambah Konten</span>
                 </button>
                 <button onclick="deleteDay('${day.id}')" 
-                        class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
-                        title="Hapus Seluruh Jadwal Hari Ini">
+                        class="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
+                        title="Hapus Jadwal Hari Ini (Bisa Diurungkan)">
                   <i class="far fa-trash-alt text-sm"></i>
                 </button>
               </div>
             </div>
 
             <!-- Content Items Container -->
-            <div class="p-4 sm:p-6 space-y-4 bg-slate-50/30">
+            <div class="p-3.5 sm:p-5 space-y-3 bg-slate-50/30 dark:bg-slate-950/20">
               ${contentsHtml}
             </div>
 
@@ -761,9 +897,16 @@
       }).join('');
     }
 
-    // ==================== STATE MUTATIONS ====================
+    // ==================== DROPDOWN & STATE MUTATIONS ====================
+    function toggleItemDropdown(itemId) {
+      if (expandedItems.has(itemId)) {
+        expandedItems.delete(itemId);
+      } else {
+        expandedItems.add(itemId);
+      }
+      renderDays();
+    }
 
-    // Toggle video status with instant UI re-render
     function toggleVideoReady(dayId, itemId, isChecked) {
       const day = appData.days.find(d => d.id === dayId);
       if (!day) return;
@@ -776,7 +919,6 @@
       showToast(isChecked ? 'Status: Video sudah dibuat!' : 'Status: Video belum dibuat');
     }
 
-    // Toggle upload status with instant UI re-render
     function toggleContentUploaded(dayId, itemId, isChecked) {
       const day = appData.days.find(d => d.id === dayId);
       if (!day) return;
@@ -789,7 +931,17 @@
       showToast(isChecked ? 'Status: Konten sudah diupload!' : 'Status: Konten belum diupload');
     }
 
-    // Update text fields (title, caption, notes) with debounce auto-save
+    // Update judul dan sinkronkan langsung ke header ringkas tanpa menutup dropdown
+    function updateItemTitle(dayId, itemId, value) {
+      const day = appData.days.find(d => d.id === dayId);
+      if (!day) return;
+      const item = day.contents.find(c => c.id === itemId);
+      if (!item) return;
+
+      item.title = value;
+      triggerAutoSave();
+    }
+
     function updateItemField(dayId, itemId, field, value) {
       const day = appData.days.find(d => d.id === dayId);
       if (!day) return;
@@ -800,62 +952,136 @@
       triggerAutoSave();
     }
 
-    // Update platform slot checkboxes
-    function updatePlatformSlot(dayId, itemId, platform, slotName, isChecked) {
+    // Update Target Jadwal & Jam Upload (TikTok, Facebook, YouTube)
+    function updatePlatformSchedule(dayId, itemId, platform, prop, value) {
       const day = appData.days.find(d => d.id === dayId);
       if (!day) return;
       const item = day.contents.find(c => c.id === itemId);
       if (!item) return;
 
-      if (!item[platform]) item[platform] = {};
-      item[platform][slotName] = isChecked;
-      triggerAutoSave();
+      normalizeContentItem(item);
+      item.schedules[platform][prop] = value;
+      saveData();
+      renderDays();
     }
 
-    // Add another content item under the same day
+    // Add another content item under the same day (otomatis terbuka dropdown-nya)
     function addContentToDay(dayId) {
       const day = appData.days.find(d => d.id === dayId);
       if (!day) return;
-      day.contents.push(createContentItemTemplate());
+      const newItem = createContentItemTemplate();
+      day.contents.push(newItem);
+      expandedItems.add(newItem.id);
       saveData();
       renderDays();
-      showToast('Konten tambahan ditambahkan untuk hari ini!');
+      showToast('Konten baru ditambahkan!');
     }
 
-    // Remove single content item
-    function removeContentItem(dayId, itemId) {
-      const day = appData.days.find(d => d.id === dayId);
-      if (!day) return;
-      if (day.contents.length <= 1) {
-        showToast('Minimal harus ada 1 konten dalam 1 hari', 'warn');
-        return;
+    // ==================== HAPUS & URUNGKAN HAPUS (UNDO) ====================
+    function updateUndoButtonVisibility() {
+      const headerUndoBtn = document.getElementById('undo-header-btn');
+      if (!headerUndoBtn) return;
+      if (undoStack.length > 0) {
+        headerUndoBtn.classList.remove('hidden');
+        headerUndoBtn.classList.add('inline-flex');
+      } else {
+        headerUndoBtn.classList.add('hidden');
+        headerUndoBtn.classList.remove('inline-flex');
       }
-      day.contents = day.contents.filter(c => c.id !== itemId);
-      saveData();
-      renderDays();
-      showToast('Konten berhasil dihapus');
     }
 
-    // Delete entire day
+    function removeContentItem(dayId, itemId) {
+      const dayIndex = appData.days.findIndex(d => d.id === dayId);
+      if (dayIndex === -1) return;
+      const day = appData.days[dayIndex];
+      const itemIndex = day.contents.findIndex(c => c.id === itemId);
+      if (itemIndex === -1) return;
+
+      const deletedItem = JSON.parse(JSON.stringify(day.contents[itemIndex]));
+
+      if (day.contents.length <= 1) {
+        // Jika satu-satunya konten dihapus, simpan seluruh objek hari ke undoStack
+        const deletedDay = JSON.parse(JSON.stringify(day));
+        undoStack.push({ type: 'day', day: deletedDay });
+        appData.days.splice(dayIndex, 1);
+      } else {
+        undoStack.push({
+          type: 'item',
+          dayId: day.id,
+          dayDate: day.date,
+          itemIndex: itemIndex,
+          item: deletedItem
+        });
+        day.contents.splice(itemIndex, 1);
+      }
+
+      expandedItems.delete(itemId);
+      updateUndoButtonVisibility();
+      saveData();
+      renderDays();
+      showToast('Konten dihapus.', 'success', true);
+    }
+
     function deleteDay(dayId) {
-      const targetDay = appData.days.find(d => d.id === dayId);
-      if (!targetDay) return;
+      const dayIndex = appData.days.findIndex(d => d.id === dayId);
+      if (dayIndex === -1) return;
+      const targetDay = appData.days[dayIndex];
       
       const formatted = formatIndonesianDate(targetDay.date);
-      appData.days = appData.days.filter(d => d.id !== dayId);
+      undoStack.push({
+        type: 'day',
+        day: JSON.parse(JSON.stringify(targetDay))
+      });
+
+      appData.days.splice(dayIndex, 1);
+      updateUndoButtonVisibility();
       saveData();
       renderDays();
-      showToast(`Jadwal untuk ${formatted} telah dihapus.`);
+      showToast(`Jadwal ${formatted} dihapus.`, 'success', true);
+    }
+
+    function undoLastDelete() {
+      if (undoStack.length === 0) return;
+      const lastAction = undoStack.pop();
+
+      if (lastAction.type === 'day') {
+        const existingIndex = appData.days.findIndex(d => d.date === lastAction.day.date);
+        if (existingIndex !== -1) {
+          appData.days[existingIndex].contents.push(...lastAction.day.contents);
+        } else {
+          appData.days.push(lastAction.day);
+        }
+        lastAction.day.contents.forEach(c => expandedItems.add(c.id));
+      } else if (lastAction.type === 'item') {
+        let targetDay = appData.days.find(d => d.id === lastAction.dayId || d.date === lastAction.dayDate);
+        if (!targetDay) {
+          targetDay = {
+            id: lastAction.dayId,
+            date: lastAction.dayDate,
+            contents: []
+          };
+          appData.days.push(targetDay);
+        }
+        targetDay.contents.splice(lastAction.itemIndex, 0, lastAction.item);
+        expandedItems.add(lastAction.item.id);
+      }
+
+      updateUndoButtonVisibility();
+      saveData();
+      renderDays();
+      showToast('Penghapusan berhasil diurungkan!');
     }
 
     // ==================== ADD NEW DAY LOGIC ====================
     function addNewDayPrompt() {
       const container = document.getElementById('quick-add-container');
       const picker = document.getElementById('new-day-picker');
+      const todayIso = formatDateIso(new Date());
       
       let nextDate = new Date();
-      if (appData.days.length > 0) {
-        const sorted = [...appData.days].sort((a,b) => new Date(a.date) - new Date(b.date));
+      const futureDays = appData.days.filter(d => d.date >= todayIso);
+      if (futureDays.length > 0) {
+        const sorted = [...futureDays].sort((a,b) => new Date(a.date) - new Date(b.date));
         const lastDate = new Date(sorted[sorted.length - 1].date);
         lastDate.setDate(lastDate.getDate() + 1);
         nextDate = lastDate;
@@ -873,6 +1099,8 @@
     function confirmAddNewDay() {
       const picker = document.getElementById('new-day-picker');
       const selectedDate = picker.value;
+      const todayIso = formatDateIso(new Date());
+
       if (!selectedDate) {
         showToast('Pilih tanggal terlebih dahulu', 'warn');
         return;
@@ -880,37 +1108,51 @@
 
       const exists = appData.days.some(d => d.date === selectedDate);
       if (exists) {
-        showToast('Tanggal ini sudah ada di dalam daftar jadwal!', 'warn');
-        const existingDay = appData.days.find(d => d.date === selectedDate);
-        if (existingDay) {
-          switchTab('schedule');
-          setTimeout(() => {
-            const el = document.getElementById(`day-card-${existingDay.id}`);
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 150);
+        showToast('Tanggal ini sudah ada di dalam jadwal!', 'warn');
+        if (selectedDate < todayIso) {
+          switchTab('monitor');
+          const existingDay = appData.days.find(d => d.date === selectedDate);
+          onCalendarDateClick(selectedDate, existingDay);
+        } else {
+          const existingDay = appData.days.find(d => d.date === selectedDate);
+          if (existingDay) {
+            switchTab('schedule');
+            setTimeout(() => {
+              const el = document.getElementById(`day-card-${existingDay.id}`);
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 150);
+          }
         }
         return;
       }
 
+      const firstItem = createContentItemTemplate();
       const newDay = {
         id: generateId(),
         date: selectedDate,
-        contents: [createContentItemTemplate()]
+        contents: [firstItem]
       };
+      expandedItems.add(firstItem.id);
 
       appData.days.push(newDay);
       saveData();
       renderDays();
       cancelQuickAdd();
-      showToast(`Jadwal hari ${formatIndonesianDate(selectedDate)} ditambahkan!`);
 
-      setTimeout(() => {
-        const el = document.getElementById(`day-card-${newDay.id}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 150);
+      if (selectedDate < todayIso) {
+        showToast('Tanggal lampau ditambahkan ke Monitor Tanggal!');
+        switchTab('monitor');
+        onCalendarDateClick(selectedDate, newDay);
+      } else {
+        showToast(`Jadwal hari ${formatIndonesianDate(selectedDate)} ditambahkan!`);
+        setTimeout(() => {
+          const el = document.getElementById(`day-card-${newDay.id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 150);
+      }
     }
 
-    // ==================== CALENDAR MONITOR LOGIC ====================
+    // ==================== CALENDAR MONITOR LOGIC (AKSES HARI SEBELUMNYA & MENDATANG) ====================
     function renderCalendar() {
       const grid = document.getElementById('calendar-grid');
       const monthYearTitle = document.getElementById('calendar-month-year');
@@ -935,7 +1177,7 @@
       for (let i = firstDayOfMonth - 1; i >= 0; i--) {
         const prevDayNum = prevMonthDays - i;
         const cell = document.createElement('div');
-        cell.className = 'bg-slate-50/60 p-2 sm:p-2.5 min-h-[75px] sm:min-h-[95px] text-slate-300 text-xs font-medium select-none';
+        cell.className = 'bg-slate-50/60 dark:bg-slate-900/40 p-2 min-h-[68px] sm:min-h-[84px] text-slate-300 dark:text-slate-700 text-xs font-medium select-none';
         cell.innerHTML = `<span>${prevDayNum}</span>`;
         grid.appendChild(cell);
       }
@@ -946,13 +1188,16 @@
         const thisDateIso = formatDateIso(thisDate);
         const schedule = schedulesMap[thisDateIso];
         const isToday = thisDateIso === todayIso;
+        const isPast = thisDateIso < todayIso;
 
         const cell = document.createElement('div');
-        cell.className = `p-2 sm:p-2.5 min-h-[75px] sm:min-h-[95px] text-xs transition-all cursor-pointer relative flex flex-col justify-between ${
-          schedule ? 'bg-emerald-50/40 hover:bg-emerald-50' : 'bg-white hover:bg-slate-50'
+        cell.className = `p-2 min-h-[68px] sm:min-h-[84px] text-xs transition-all cursor-pointer relative flex flex-col justify-between ${
+          schedule 
+            ? (isPast ? 'bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-800' : 'bg-emerald-50/50 dark:bg-emerald-950/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/50')
+            : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60'
         }`;
         
-        let badgeStyle = "font-bold text-slate-700";
+        let badgeStyle = isPast ? "font-semibold text-slate-500 dark:text-slate-400" : "font-bold text-slate-700 dark:text-slate-200";
         if (isToday) {
           badgeStyle = "w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-xs";
         }
@@ -960,26 +1205,22 @@
         let indicatorHtml = '';
         if (schedule) {
           const count = schedule.contents.length;
-          const readyCount = schedule.contents.filter(c => c.isVideoReady).length;
           const uploadedCount = schedule.contents.filter(c => c.isUploaded).length;
           
           indicatorHtml = `
-            <div class="mt-1 space-y-1">
-              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500 text-white text-[10px] font-semibold tracking-tight">
-                <i class="fas fa-check text-[9px]"></i> ${count} Konten
+            <div class="mt-1 space-y-0.5">
+              <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${isPast ? 'bg-slate-500 text-white' : 'bg-emerald-500 text-white'} text-[10px] font-semibold tracking-tight">
+                ${count} Konten
               </span>
-              <div class="text-[10px] text-slate-500 line-clamp-1">
-                ${readyCount}/${count} video siap
-              </div>
-              <div class="text-[10px] ${uploadedCount === count ? 'text-blue-600 font-semibold' : 'text-slate-400'} line-clamp-1">
-                ${uploadedCount}/${count} diupload
+              <div class="text-[10px] ${uploadedCount === count ? 'text-blue-600 dark:text-blue-400 font-semibold' : 'text-slate-500 dark:text-slate-400'} truncate">
+                ${uploadedCount}/${count} upload
               </div>
             </div>
           `;
         } else {
           indicatorHtml = `
             <div class="mt-auto opacity-0 hover:opacity-100 text-[10px] text-slate-400">
-              + Buat Jadwal
+              + Jadwal
             </div>
           `;
         }
@@ -987,7 +1228,7 @@
         cell.innerHTML = `
           <div class="flex items-center justify-between">
             <span class="${badgeStyle}">${dayNum}</span>
-            ${schedule ? '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' : ''}
+            ${schedule ? `<span class="w-2 h-2 rounded-full ${isPast ? 'bg-slate-400' : 'bg-emerald-500'}"></span>` : ''}
           </div>
           ${indicatorHtml}
         `;
@@ -1001,7 +1242,7 @@
       const trailingDays = (7 - (totalRendered % 7)) % 7;
       for (let nextDayNum = 1; nextDayNum <= trailingDays; nextDayNum++) {
         const cell = document.createElement('div');
-        cell.className = 'bg-slate-50/60 p-2 sm:p-2.5 min-h-[75px] sm:min-h-[95px] text-slate-300 text-xs font-medium select-none';
+        cell.className = 'bg-slate-50/60 dark:bg-slate-900/40 p-2 min-h-[68px] sm:min-h-[84px] text-slate-300 dark:text-slate-700 text-xs font-medium select-none';
         cell.innerHTML = `<span>${nextDayNum}</span>`;
         grid.appendChild(cell);
       }
@@ -1022,47 +1263,66 @@
       const badge = document.getElementById('detail-date-badge');
       const title = document.getElementById('detail-date-title');
       const content = document.getElementById('detail-date-content');
+      const todayIso = formatDateIso(new Date());
+      const isPast = dateIso < todayIso;
 
       detailCard.classList.remove('hidden');
       title.textContent = formatIndonesianDate(dateIso);
 
       if (schedule) {
-        badge.className = "inline-block px-2.5 py-1 bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-lg mb-1";
-        badge.textContent = "Ada Jadwal Konten";
+        badge.className = isPast 
+          ? "inline-block px-2.5 py-1 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-lg mb-1"
+          : "inline-block px-2.5 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs font-semibold rounded-lg mb-1";
+        badge.textContent = isPast ? "Riwayat Jadwal (Hari Sebelumnya)" : "Ada Jadwal Konten";
 
-        let contentsList = schedule.contents.map((c, i) => `
-          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200/80 mb-2">
-            <div class="flex items-center justify-between font-semibold text-slate-800 text-sm mb-1">
-              <span>#${i+1} ${escapeHtml(c.title || '(Belum ada judul)')}</span>
-              <div class="flex items-center gap-2">
-                <span class="text-xs ${c.isVideoReady ? 'text-emerald-600 font-semibold' : 'text-slate-400'}">
-                  ${c.isVideoReady ? '<i class="fas fa-video"></i> Video Siap' : '<i class="far fa-circle"></i> Video Belum Dibuat'}
-                </span>
-                <span class="text-xs ${c.isUploaded ? 'text-blue-600 font-semibold' : 'text-slate-400'}">
-                  ${c.isUploaded ? '<i class="fas fa-cloud-arrow-up"></i> Sudah Upload' : '<i class="far fa-clock"></i> Belum Upload'}
-                </span>
+        let contentsList = schedule.contents.map((c, i) => {
+          normalizeContentItem(c);
+          const schedTags = [];
+          if (c.schedules.tiktok.enabled) schedTags.push(`TikTok (${c.schedules.tiktok.time})`);
+          if (c.schedules.facebook.enabled) schedTags.push(`Facebook (${c.schedules.facebook.time})`);
+          if (c.schedules.youtube.enabled) schedTags.push(`YouTube (${c.schedules.youtube.time})`);
+
+          return `
+            <div class="p-3.5 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200/80 dark:border-slate-700 mb-2.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-800 dark:text-white text-sm">
+                <span>#${i+1} ${escapeHtml(c.title || '(Belum ada judul)')}</span>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs ${c.isVideoReady ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}">
+                    ${c.isVideoReady ? '<i class="fas fa-circle-check"></i> Video sudah dibuat' : '<i class="far fa-circle"></i> Video belum dibuat'}
+                  </span>
+                  <span class="text-xs ${c.isUploaded ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}">
+                    ${c.isUploaded ? '<i class="fas fa-cloud-arrow-up"></i> Konten sudah diupload' : '<i class="far fa-clock"></i> Konten belum diupload'}
+                  </span>
+                </div>
+              </div>
+              ${c.caption ? `<p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line bg-white dark:bg-slate-900 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">${escapeHtml(c.caption)}</p>` : ''}
+              ${c.notes ? `<div class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200/60 dark:border-amber-800/60"><i class="fas fa-note-sticky text-amber-500 mr-1"></i>${escapeHtml(c.notes)}</div>` : ''}
+              <div class="flex flex-wrap gap-1.5 text-xs pt-1">
+                ${schedTags.length > 0 
+                  ? schedTags.map(tag => `<span class="px-2 py-0.5 rounded bg-indigo-100/80 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-medium">${tag}</span>`).join('')
+                  : '<span class="text-slate-400 italic">Belum ada jam upload yang dicentang</span>'
+                }
               </div>
             </div>
-            ${c.notes ? `<div class="text-xs text-amber-700 bg-amber-50/60 p-2 rounded-lg mt-1 border border-amber-200/50"><i class="fas fa-note-sticky text-amber-500 mr-1"></i>${escapeHtml(c.notes)}</div>` : ''}
-            <div class="flex flex-wrap gap-2 text-xs mt-2">
-              <span class="px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">TikTok: ${c.tiktok?.siang ? 'Siang' : ''} ${c.tiktok?.sore ? 'Sore' : ''} ${(!c.tiktok?.siang && !c.tiktok?.sore) ? 'Tidak ada slot' : ''}</span>
-              <span class="px-2 py-0.5 rounded bg-blue-100/70 text-blue-800">FB: ${c.facebook?.siang ? 'Siang' : ''} ${c.facebook?.malam ? 'Malam' : ''} ${(!c.facebook?.siang && !c.facebook?.malam) ? 'Tidak ada slot' : ''}</span>
-            </div>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         content.innerHTML = `
           <div class="mb-3">${contentsList}</div>
-          <button onclick="jumpToDate('${schedule.id}')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold">
-            Buka & Edit di Jadwal Harian &rarr;
-          </button>
+          ${!isPast ? `
+            <button onclick="jumpToDate('${schedule.id}')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold">
+              Buka & Edit di Jadwal Harian &rarr;
+            </button>
+          ` : `
+            <p class="text-xs text-slate-400 italic"><i class="fas fa-info-circle mr-1"></i>Ini adalah arsip jadwal hari sebelumnya.</p>
+          `}
         `;
       } else {
-        badge.className = "inline-block px-2.5 py-1 bg-amber-100 text-amber-800 text-xs font-semibold rounded-lg mb-1";
+        badge.className = "inline-block px-2.5 py-1 bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-semibold rounded-lg mb-1";
         badge.textContent = "Belum Ada Jadwal (Kosong)";
 
         content.innerHTML = `
-          <p class="text-slate-500 mb-4">Belum ada materi atau slot konten yang dijadwalkan pada hari ini.</p>
+          <p class="text-slate-500 dark:text-slate-400 mb-4">Belum ada materi atau slot konten yang dijadwalkan pada tanggal ini.</p>
           <button onclick="createDateDirectly('${dateIso}')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-2">
             <i class="fas fa-plus"></i> Buat Jadwal untuk Tanggal Ini
           </button>
@@ -1085,49 +1345,74 @@
     }
 
     function createDateDirectly(dateIso) {
+      const todayIso = formatDateIso(new Date());
+      const firstItem = createContentItemTemplate();
       const newDay = {
         id: generateId(),
         date: dateIso,
-        contents: [createContentItemTemplate()]
+        contents: [firstItem]
       };
+      expandedItems.add(firstItem.id);
       appData.days.push(newDay);
       saveData();
       renderDays();
-      switchTab('schedule');
-      setTimeout(() => {
-        const el = document.getElementById(`day-card-${newDay.id}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
-      showToast(`Jadwal untuk ${formatIndonesianDate(dateIso)} berhasil dibuat!`);
+
+      if (dateIso < todayIso) {
+        onCalendarDateClick(dateIso, newDay);
+        showToast(`Arsip jadwal ${formatIndonesianDate(dateIso)} dibuat!`);
+      } else {
+        switchTab('schedule');
+        setTimeout(() => {
+          const el = document.getElementById(`day-card-${newDay.id}`);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+        showToast(`Jadwal untuk ${formatIndonesianDate(dateIso)} berhasil dibuat!`);
+      }
     }
 
     // ==================== STATS CALCULATION ====================
     function updateStats() {
+      const todayIso = formatDateIso(new Date());
       const totalScheduledDays = appData.days.length;
-      let totalVideos = 0;
-      let totalVideosReady = 0;
-      let totalUploaded = 0;
+      
+      // Quick bar menghitung jadwal aktif mulai hari ini
+      let activeTotalVideos = 0;
+      let activeVideosReady = 0;
+      let activeUploaded = 0;
+
+      // Monitor tab menghitung keseluruhan
+      let allVideos = 0;
+      let allVideosReady = 0;
+      let allUploaded = 0;
 
       appData.days.forEach(day => {
+        const isUpcoming = day.date >= todayIso;
         day.contents.forEach(item => {
-          totalVideos++;
-          if (item.isVideoReady) totalVideosReady++;
-          if (item.isUploaded) totalUploaded++;
+          allVideos++;
+          if (item.isVideoReady) allVideosReady++;
+          if (item.isUploaded) allUploaded++;
+
+          if (isUpcoming) {
+            activeTotalVideos++;
+            if (item.isVideoReady) activeVideosReady++;
+            if (item.isUploaded) activeUploaded++;
+          }
         });
       });
 
-      const totalVideosPending = totalVideos - totalVideosReady;
+      const activeVideosPending = activeTotalVideos - activeVideosReady;
+      const allVideosPending = allVideos - allVideosReady;
 
-      // Update Quick Bar
+      // Update Quick Bar (Jadwal Harian)
       const quickTotalEl = document.getElementById('quick-total-videos');
       const quickReadyEl = document.getElementById('quick-ready-videos');
       const quickUploadedEl = document.getElementById('quick-uploaded-videos');
       const quickPendingEl = document.getElementById('quick-pending-videos');
 
-      if (quickTotalEl) quickTotalEl.textContent = totalVideos;
-      if (quickReadyEl) quickReadyEl.textContent = totalVideosReady;
-      if (quickUploadedEl) quickUploadedEl.textContent = totalUploaded;
-      if (quickPendingEl) quickPendingEl.textContent = totalVideosPending;
+      if (quickTotalEl) quickTotalEl.textContent = activeTotalVideos;
+      if (quickReadyEl) quickReadyEl.textContent = activeVideosReady;
+      if (quickUploadedEl) quickUploadedEl.textContent = activeUploaded;
+      if (quickPendingEl) quickPendingEl.textContent = activeVideosPending;
 
       // Update Monitor Tab Stats
       const statDaysEl = document.getElementById('stat-scheduled-days');
@@ -1136,9 +1421,9 @@
       const statPendingEl = document.getElementById('stat-videos-pending');
 
       if (statDaysEl) statDaysEl.textContent = totalScheduledDays;
-      if (statVideosEl) statVideosEl.textContent = totalVideosReady;
-      if (statUploadedEl) statUploadedEl.textContent = totalUploaded;
-      if (statPendingEl) statPendingEl.textContent = totalVideosPending;
+      if (statVideosEl) statVideosEl.textContent = allVideosReady;
+      if (statUploadedEl) statUploadedEl.textContent = allUploaded;
+      if (statPendingEl) statPendingEl.textContent = allVideosPending;
     }
 
     // ==================== TABS SWITCHER ====================
@@ -1148,25 +1433,26 @@
       const tabBtnSchedule = document.getElementById('tab-btn-schedule');
       const tabBtnMonitor = document.getElementById('tab-btn-monitor');
 
+      const activeBtnClass = "flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs";
+      const inactiveBtnClass = "flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white";
+
       if (tab === 'schedule') {
         scheduleView.classList.remove('hidden');
         monitorView.classList.add('hidden');
-        
-        tabBtnSchedule.className = "flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-indigo-600 shadow-xs";
-        tabBtnMonitor.className = "flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900";
+        tabBtnSchedule.className = activeBtnClass;
+        tabBtnMonitor.className = inactiveBtnClass;
+        renderDays();
       } else {
         scheduleView.classList.add('hidden');
         monitorView.classList.remove('hidden');
-
-        tabBtnMonitor.className = "flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-indigo-600 shadow-xs";
-        tabBtnSchedule.className = "flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900";
-
+        tabBtnMonitor.className = activeBtnClass;
+        tabBtnSchedule.className = inactiveBtnClass;
         renderCalendar();
         updateStats();
       }
     }
 
-    // ==================== UTILITIES ====================
+    // ==================== UTILITIES & TOAST ====================
     function copyToClipboard(text, label) {
       if (!text || text.trim() === '') {
         showToast(`${label} masih kosong!`, 'warn');
@@ -1185,7 +1471,7 @@
       try {
         const successful = document.execCommand('copy');
         if (successful) {
-          showToast(`${label} berhasil disalin ke clipboard!`);
+          showToast(`${label} berhasil disalin!`);
         } else {
           showToast('Gagal menyalin teks', 'error');
         }
@@ -1197,10 +1483,11 @@
     }
 
     let toastTimer;
-    function showToast(message, type = 'success') {
+    function showToast(message, type = 'success', showUndo = false) {
       const toast = document.getElementById('toast');
       const toastMsg = document.getElementById('toast-message');
       const toastIcon = document.getElementById('toast-icon');
+      const undoBtn = document.getElementById('toast-undo-btn');
 
       toastMsg.textContent = message;
       if (type === 'warn') {
@@ -1211,14 +1498,20 @@
         toastIcon.className = "fas fa-check-circle text-emerald-400";
       }
 
-      toast.classList.remove('translate-y-20', 'opacity-0');
+      if (showUndo && undoStack.length > 0) {
+        undoBtn.classList.remove('hidden');
+      } else {
+        undoBtn.classList.add('hidden');
+      }
+
+      toast.classList.remove('translate-y-24', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
 
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 2400);
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, showUndo ? 5000 : 2500);
     }
 
     function escapeHtml(string) {
@@ -1261,6 +1554,7 @@
           const imported = JSON.parse(e.target.result);
           if (imported && Array.isArray(imported.days)) {
             appData = imported;
+            appData.days.forEach(d => d.contents.forEach(normalizeContentItem));
             saveData();
             renderDays();
             showToast('Data berhasil dipulihkan!');
@@ -1276,14 +1570,24 @@
     }
 
     function clearAllData() {
+      if (appData.days.length > 0) {
+        // Simpan seluruh hari ke undoStack sebelum dibersihkan
+        appData.days.forEach(day => {
+          undoStack.push({ type: 'day', day: JSON.parse(JSON.stringify(day)) });
+        });
+        updateUndoButtonVisibility();
+      }
       appData = { days: [] };
       saveData();
       renderDays();
-      showToast('Semua data berhasil dibersihkan.');
+      showToast('Semua data dibersihkan.', 'success', true);
     }
 
     // Window Load
     window.onload = function() {
+      applyTheme();
+      // Periksa pergantian jam setiap 1 menit jika mode tema otomatis aktif
+      setInterval(applyTheme, 60000);
       loadData();
     };
   </script>
